@@ -14,7 +14,6 @@
     input[type="text"], input[type="date"] { width: 100%; padding: 10px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; font-size: 0.95em; }
     button { padding: 10px 14px; border: none; border-radius: 6px; font-size: 0.95em; font-weight: bold; cursor: pointer; }
     .btn-primary { width: 100%; margin-top: 16px; background: #06C755; color: #fff; }
-    .btn-sync { width: 100%; background: #4285F4; color: #fff; margin-bottom: 12px; }
     .btn-group { display: flex; gap: 6px; margin-top: 10px; }
     .btn-att { flex: 1; background: #eee; color: #333; padding: 8px 4px; font-size: 0.85em; }
     .btn-att.active-join { background: #06C755; color: #fff; }
@@ -54,16 +53,11 @@
     </div>
   </div>
 
-  <!-- 管理者メニュー（roleがadminの人のみ表示） -->
-  <div id="adminPanel" class="card hidden">
-    <h3>管理者メニュー</h3>
-    <button class="btn-sync" onclick="syncCalendar()">📅 未登録の予定をGoogleカレンダーへ同期</button>
-  </div>
-
-  <!-- 大会・予定一覧 -->
+  <!-- 大会・マイカレンダー予定一覧 -->
   <div id="eventsContainer" class="hidden"></div>
 
   <script>
+    // ★以下の2箇所をご自身の値に書き換えてください（' は残す）
     const LIFF_ID = '2013439147-miKzwAgR';
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxdIji8KDp52_s_JJv6tTHUNUApuY9dqYAAFaa1BNEqldxFDX9WR6ZUKiRmBTi6IZ_0/exec';
     let currentUser = { userId: '', name: '', role: '' };
@@ -108,10 +102,6 @@
           document.getElementById('memberName').innerText = data.name;
           document.getElementById('roleBadge').innerText = data.role === 'admin' ? '管理者' : '会員';
           document.getElementById('approvedHeader').classList.remove('hidden');
-
-          if (data.role === 'admin') {
-            document.getElementById('adminPanel').classList.remove('hidden');
-          }
           await loadEvents();
         } else {
           document.getElementById('title').innerText = 'アクセス制限';
@@ -187,24 +177,6 @@
         }
       } catch (err) {
         alert('送信エラー: ' + err.message);
-      }
-    }
-
-    async function syncCalendar() {
-      try {
-        const res = await fetch(GAS_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({ action: 'syncCalendar' })
-        });
-        const data = await res.json();
-        if (data.success) {
-          alert(`Googleカレンダーへ ${data.syncedCount} 件の予定を同期しました。`);
-        } else {
-          alert('同期エラー: ' + data.message);
-        }
-      } catch (err) {
-        alert('通信エラー: ' + err.message);
       }
     }
 
