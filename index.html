@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>サークル管理アプリ</title>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f5f5f5; color: #333; margin: 0; }
+    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-width: 480px; margin: 20px auto; }
+    h2 { margin-top: 0; font-size: 1.2em; color: #06C755; }
+    label { display: block; margin-top: 15px; font-weight: bold; font-size: 0.9em; }
+    input { width: 100%; padding: 10px; margin-top: 5px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; font-size: 1em; }
+    button { width: 100%; padding: 12px; margin-top: 20px; background: #06C755; color: #fff; border: none; border-radius: 5px; font-size: 1em; font-weight: bold; cursor: pointer; }
+    button:disabled { background: #ccc; }
+    .hidden { display: none; }
+    .status-box { padding: 15px; border-radius: 5px; background: #e8f5e9; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 id="title">読み込み中...</h2>
+
+    <div id="loadingView">
+      <p>LINEアカウントを確認しています...</p>
+    </div>
+
+    <div id="registerView" class="hidden">
+      <p>サークルの利用を開始するには、以下の情報を入力して申請してください。</p>
+      <label for="nameInput">氏名（フルネーム）</label>
+      <input type="text" id="nameInput" placeholder="例：山田 太郎" required>
+      <label for="birthInput">生年月日</label>
+      <input type="date" id="birthInput" required>
+      <button id="submitBtn" onclick="submitRegistration()">登録申請を送信する</button>
+    </div>
+
+    <div id="pendingView" class="hidden">
+      <div class="status-box">
+        <p><strong>承認待ちです</strong></p>
+        <p><span id="pendingName"></span> 様の申請を受け付けました。管理者による承認が完了するまで今しばらくお待ちください。</p>
+      </div>
+    </div>
+
+    <div id="approvedView" class="hidden">
+      <div class="status-box">
+        <p>ようこそ、<strong id="memberName"></strong> さん！</p>
+        <p>自動認証に成功しました。</p>
+      </div>
+      <p style="font-size:0.9em; color:#666; margin-top:15px;">※次のステップで、ここにカレンダーや大会受付メニューを追加します。</p>
+    </div>
+  </div>
+
+  <script>
+    // ★以下の2箇所をご自身の値に書き換えてください
+    const LIFF_ID = '2013439147-miKzwAgR';
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxdIji8KDp52_s_JJv6tTHUNUApuY9dqYAAFaa1BNEqldxFDX9WR6ZUKiRmBTi6IZ_0/exec';
+    let currentUserId = '';
+
+    function showError(step, err) {
+      document.getElementById('title').innerText = 'エラー (' + step + ')';
+      document.getElementById('loadingView').innerHTML = '<p style="color:red;">' + err + '</p>';
+    }
+
+    async function init() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+        const profile = await liff.getProfile();
+        currentUserId = profile.userId;
+        await checkUser(currentUserId);
+      } catch (err) {
+        showError('LIFF初期化', err.message || err);
+      }
+    }
+
+    async function checkUser(userId) {
+      try {
+        const res = await fetch(`${GAS_API_URL}?action=check&userId=${encodeURIComponent(userId)}`);
+        const data = await res.json();
+
+        document.getElementById('loadingView').classList.add('hidden');
+        if (!data.registered) {
+          document.getElementById('title').innerText = 'サークル会員登録申請';
+          document.getElementById('registerView').classList.remove('hidden');
+        } else if (data.status === 'pending') {
+          document.getElementById('title').innerText = '確認中';
+          document.getElementById('pendingName').innerText = data.name;
+          document.getElementById('pendingView').classList.remove('hidden');
+        } else if (data.status === 'approved') {
+          document.getElementById('title').innerText = '会員専用トップ';
+          document.getElementById('memberName').innerText = data.name;
+          document.getElementById('approvedView').classList.remove('hidden');
+        } else {
+          document.getElementById('title').innerText = 'アクセス制限';
+          document.getElementById('loadingView').classList.remove('hidden');
+          document.getElementById('loadingView').innerHTML = '<p>このアカウントは利用が制限されています。</p>';
+        }
+      } catch (err) {
+        showError('通信エラー', err.message || err);
+      }
+    }
+
+    async function submitRegistration() {
+      const name = document.getElementById('nameInput').value.trim();
+      const birthDate = document.getElementById('birthInput').value;
+      if (!name || !birthDate) {
+        alert('氏名と生年月日を入力してください。');
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerText = '送信中...';
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' }, // CORSプリフライト回避
+          body: JSON.stringify({
+            action: 'register',
+            userId: currentUserId,
+            name: name,
+            birthDate: birthDate
+          })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          document.getElementById('registerView').classList.add('hidden');
+          document.getElementById('title').innerText = '確認中';
+          document.getElementById('pendingName').innerText = name;
+          document.getElementById('pendingView').classList.remove('hidden');
+        } else {
+          alert(data.message);
+          btn.disabled = false;
+          btn.innerText = '登録申請を送信する';
+        }
+      } catch (err) {
+        alert('登録エラー: ' + (err.message || err));
+        btn.disabled = false;
+        btn.innerText = '登録申請を送信する';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
