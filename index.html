@@ -6,55 +6,67 @@
   <title>サークル管理アプリ</title>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
-    body { font-family: sans-serif; padding: 20px; background: #f5f5f5; color: #333; margin: 0; }
-    .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-width: 480px; margin: 20px auto; }
-    h2 { margin-top: 0; font-size: 1.2em; color: #06C755; }
-    label { display: block; margin-top: 15px; font-weight: bold; font-size: 0.9em; }
-    input { width: 100%; padding: 10px; margin-top: 5px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; font-size: 1em; }
-    button { width: 100%; padding: 12px; margin-top: 20px; background: #06C755; color: #fff; border: none; border-radius: 5px; font-size: 1em; font-weight: bold; cursor: pointer; }
-    button:disabled { background: #ccc; }
+    body { font-family: sans-serif; padding: 15px; background: #f5f5f5; color: #333; margin: 0; }
+    .card { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); max-width: 500px; margin: 0 auto 15px auto; }
+    h2 { margin: 0 0 10px 0; font-size: 1.2em; color: #06C755; }
+    h3 { margin: 0 0 6px 0; font-size: 1.05em; }
+    label { display: block; margin-top: 12px; font-weight: bold; font-size: 0.9em; }
+    input[type="text"], input[type="date"] { width: 100%; padding: 10px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; font-size: 0.95em; }
+    button { padding: 10px 14px; border: none; border-radius: 6px; font-size: 0.95em; font-weight: bold; cursor: pointer; }
+    .btn-primary { width: 100%; margin-top: 16px; background: #06C755; color: #fff; }
+    .btn-sync { width: 100%; background: #4285F4; color: #fff; margin-bottom: 12px; }
+    .btn-group { display: flex; gap: 6px; margin-top: 10px; }
+    .btn-att { flex: 1; background: #eee; color: #333; padding: 8px 4px; font-size: 0.85em; }
+    .btn-att.active-join { background: #06C755; color: #fff; }
+    .btn-att.active-absent { background: #e53935; color: #fff; }
+    .btn-att.active-tbd { background: #fb8c00; color: #fff; }
     .hidden { display: none; }
-    .status-box { padding: 15px; border-radius: 5px; background: #e8f5e9; margin-top: 10px; }
+    .meta { font-size: 0.85em; color: #555; margin: 3px 0; }
+    .doc-link { display: inline-block; margin-top: 6px; padding: 5px 10px; background: #e3f2fd; color: #1565c0; text-decoration: none; border-radius: 4px; font-size: 0.85em; }
+    .event-card { border-top: 4px solid #06C755; }
+    .status-badge { display: inline-block; font-size: 0.8em; padding: 2px 8px; border-radius: 12px; background: #e8f5e9; color: #2e7d32; margin-left: 6px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h2 id="title">読み込み中...</h2>
+    <div id="loadingView"><p>LINEアカウントを確認しています...</p></div>
 
-    <div id="loadingView">
-      <p>LINEアカウントを確認しています...</p>
-    </div>
-
+    <!-- 新規登録申請フォーム -->
     <div id="registerView" class="hidden">
-      <p>サークルの利用を開始するには、以下の情報を入力して申請してください。</p>
+      <p>利用を開始するには、以下の情報を入力して申請してください。</p>
       <label for="nameInput">氏名（フルネーム）</label>
-      <input type="text" id="nameInput" placeholder="例：山田 太郎" required>
+      <input type="text" id="nameInput" placeholder="例：山田 太郎">
       <label for="birthInput">生年月日</label>
-      <input type="date" id="birthInput" required>
-      <button id="submitBtn" onclick="submitRegistration()">登録申請を送信する</button>
+      <input type="date" id="birthInput">
+      <button id="submitBtn" class="btn-primary" onclick="submitRegistration()">登録申請を送信する</button>
     </div>
 
+    <!-- 承認待ち画面 -->
     <div id="pendingView" class="hidden">
-      <div class="status-box">
-        <p><strong>承認待ちです</strong></p>
-        <p><span id="pendingName"></span> 様の申請を受け付けました。管理者による承認が完了するまで今しばらくお待ちください。</p>
-      </div>
+      <p><strong>承認待ちです</strong></p>
+      <p><span id="pendingName"></span> 様の申請を受け付けました。管理者の承認完了までお待ちください。</p>
     </div>
 
-    <div id="approvedView" class="hidden">
-      <div class="status-box">
-        <p>ようこそ、<strong id="memberName"></strong> さん！</p>
-        <p>自動認証に成功しました。</p>
-      </div>
-      <p style="font-size:0.9em; color:#666; margin-top:15px;">※次のステップで、ここにカレンダーや大会受付メニューを追加します。</p>
+    <!-- 承認済みヘッダー -->
+    <div id="approvedHeader" class="hidden">
+      <p style="margin:0;">ログイン中：<strong id="memberName"></strong> さん <span id="roleBadge" class="status-badge"></span></p>
     </div>
   </div>
 
+  <!-- 管理者メニュー（roleがadminの人のみ表示） -->
+  <div id="adminPanel" class="card hidden">
+    <h3>管理者メニュー</h3>
+    <button class="btn-sync" onclick="syncCalendar()">📅 未登録の予定をGoogleカレンダーへ同期</button>
+  </div>
+
+  <!-- 大会・予定一覧 -->
+  <div id="eventsContainer" class="hidden"></div>
+
   <script>
-    // ★以下の2箇所をご自身の値に書き換えてください
     const LIFF_ID = '2013439147-miKzwAgR';
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxdIji8KDp52_s_JJv6tTHUNUApuY9dqYAAFaa1BNEqldxFDX9WR6ZUKiRmBTi6IZ_0/exec';
-    let currentUserId = '';
+    let currentUser = { userId: '', name: '', role: '' };
 
     function showError(step, err) {
       document.getElementById('title').innerText = 'エラー (' + step + ')';
@@ -69,8 +81,8 @@
           return;
         }
         const profile = await liff.getProfile();
-        currentUserId = profile.userId;
-        await checkUser(currentUserId);
+        currentUser.userId = profile.userId;
+        await checkUser(currentUser.userId);
       } catch (err) {
         showError('LIFF初期化', err.message || err);
       }
@@ -80,8 +92,8 @@
       try {
         const res = await fetch(`${GAS_API_URL}?action=check&userId=${encodeURIComponent(userId)}`);
         const data = await res.json();
-
         document.getElementById('loadingView').classList.add('hidden');
+
         if (!data.registered) {
           document.getElementById('title').innerText = 'サークル会員登録申請';
           document.getElementById('registerView').classList.remove('hidden');
@@ -90,9 +102,17 @@
           document.getElementById('pendingName').innerText = data.name;
           document.getElementById('pendingView').classList.remove('hidden');
         } else if (data.status === 'approved') {
-          document.getElementById('title').innerText = '会員専用トップ';
+          currentUser.name = data.name;
+          currentUser.role = data.role;
+          document.getElementById('title').innerText = '予定・大会受付';
           document.getElementById('memberName').innerText = data.name;
-          document.getElementById('approvedView').classList.remove('hidden');
+          document.getElementById('roleBadge').innerText = data.role === 'admin' ? '管理者' : '会員';
+          document.getElementById('approvedHeader').classList.remove('hidden');
+
+          if (data.role === 'admin') {
+            document.getElementById('adminPanel').classList.remove('hidden');
+          }
+          await loadEvents();
         } else {
           document.getElementById('title').innerText = 'アクセス制限';
           document.getElementById('loadingView').classList.remove('hidden');
@@ -103,6 +123,88 @@
       }
     }
 
+    async function loadEvents() {
+      const container = document.getElementById('eventsContainer');
+      container.classList.remove('hidden');
+      container.innerHTML = '<div class="card"><p>予定を読み込み中...</p></div>';
+
+      try {
+        const res = await fetch(`${GAS_API_URL}?action=events&userId=${encodeURIComponent(currentUser.userId)}`);
+        const data = await res.json();
+
+        if (!data.events || data.events.length === 0) {
+          container.innerHTML = '<div class="card"><p>現在登録されている予定・大会はありません。</p></div>';
+          return;
+        }
+
+        container.innerHTML = data.events.map(ev => `
+          <div class="card event-card">
+            <h3>${ev.title}</h3>
+            <p class="meta">📅 日程：${ev.date}</p>
+            ${ev.place ? `<p class="meta">📍 会場：${ev.place}</p>` : ''}
+            ${ev.deadline ? `<p class="meta">⏰ 締切：${ev.deadline}</p>` : ''}
+            ${ev.fileUrl ? `<a href="${ev.fileUrl}" target="_blank" class="doc-link">📄 大会要項を開く</a>` : ''}
+            
+            <label style="margin-top:10px; font-size:0.8em;">備考（ペア希望など）</label>
+            <input type="text" id="comment-${ev.eventId}" value="${ev.myComment}" placeholder="任意入力">
+            
+            <div class="btn-group">
+              <button class="btn-att ${ev.myStatus === '参加' ? 'active-join' : ''}" onclick="sendAttendance('${ev.eventId}', '参加')">参加</button>
+              <button class="btn-att ${ev.myStatus === '不参加' ? 'active-absent' : ''}" onclick="sendAttendance('${ev.eventId}', '不参加')">不参加</button>
+              <button class="btn-att ${ev.myStatus === '未定' ? 'active-tbd' : ''}" onclick="sendAttendance('${ev.eventId}', '未定')">未定</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        container.innerHTML = `<div class="card"><p style="color:red;">予定取得エラー: ${err.message}</p></div>`;
+      }
+    }
+
+    async function sendAttendance(eventId, status) {
+      const comment = document.getElementById(`comment-${eventId}`).value.trim();
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            action: 'attendance',
+            eventId: eventId,
+            userId: currentUser.userId,
+            name: currentUser.name,
+            status: status,
+            comment: comment
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(`「${status}」で登録しました（氏名：${currentUser.name}）`);
+          await loadEvents();
+        } else {
+          alert('エラー: ' + data.message);
+        }
+      } catch (err) {
+        alert('送信エラー: ' + err.message);
+      }
+    }
+
+    async function syncCalendar() {
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({ action: 'syncCalendar' })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(`Googleカレンダーへ ${data.syncedCount} 件の予定を同期しました。`);
+        } else {
+          alert('同期エラー: ' + data.message);
+        }
+      } catch (err) {
+        alert('通信エラー: ' + err.message);
+      }
+    }
+
     async function submitRegistration() {
       const name = document.getElementById('nameInput').value.trim();
       const birthDate = document.getElementById('birthInput').value;
@@ -110,7 +212,6 @@
         alert('氏名と生年月日を入力してください。');
         return;
       }
-
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
       btn.innerText = '送信中...';
@@ -118,16 +219,15 @@
       try {
         const res = await fetch(GAS_API_URL, {
           method: 'POST',
-          headers: { 'Content-Type': 'text/plain' }, // CORSプリフライト回避
+          headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify({
             action: 'register',
-            userId: currentUserId,
+            userId: currentUser.userId,
             name: name,
             birthDate: birthDate
           })
         });
         const data = await res.json();
-
         if (data.success) {
           document.getElementById('registerView').classList.add('hidden');
           document.getElementById('title').innerText = '確認中';
@@ -139,7 +239,7 @@
           btn.innerText = '登録申請を送信する';
         }
       } catch (err) {
-        alert('登録エラー: ' + (err.message || err));
+        alert('登録エラー: ' + err.message);
         btn.disabled = false;
         btn.innerText = '登録申請を送信する';
       }
