@@ -139,6 +139,9 @@
 
         container.innerHTML = data.events.map(ev => `
           <div class="card event-card">
+            <span class="status-badge" style="margin:0 0 6px 0; background:${ev.source === 'calendar' ? '#e3f2fd' : '#e8f5e9'}; color:${ev.source === 'calendar' ? '#1565c0' : '#2e7d32'};">
+              ${ev.category || '予定'}
+            </span>
             <h3>${ev.title}</h3>
             <p class="meta">📅 日程：${ev.date}</p>
             ${ev.place ? `<p class="meta">📍 会場：${ev.place}</p>` : ''}
