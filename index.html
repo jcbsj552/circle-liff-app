@@ -341,7 +341,8 @@
           ${ev.place ? `<p class="meta">📍 会場：${ev.place}</p>` : ''}
           ${ev.memo ? `<div class="memo-box">${ev.memo}</div>` : ''}
           ${ev.fileUrl ? `<a href="${ev.fileUrl}" target="_blank" class="doc-link">📄 大会要項を開く</a>` : ''}
-          <div style="margin-top:10px; padding:8px 10px; background:#fff; border:1px solid #eee; border-radius:6px; font-size:0.82em;">
+          <button onclick="toggleAttList('past-${ev.eventId}')" style="width:100%; margin-top:8px; padding:8px; background:#f5f5f5; color:#333; border:1px solid #ddd; font-size:0.85em;">👥 出欠を確認する（${(ev.attendees || []).length}件）</button>
+          <div id="attList-past-${ev.eventId}" class="hidden" style="margin-top:8px; padding:8px 10px; background:#fff; border:1px solid #eee; border-radius:6px; font-size:0.82em;">
             ${renderAttList(ev.attendees || [])}
           </div>
         </div>
