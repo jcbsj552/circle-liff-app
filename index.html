@@ -146,6 +146,7 @@
     let selectedDateStr = '';
     let membersLoaded = false;
     let allPastTours = [];
+    let allCurrentTours = []; // ★追加：告知文コピー用に受付中の大会を保持
     let pastVisibleCount = 10;
     let pastPeriodMonths = 'all';
 
@@ -239,6 +240,7 @@
 
         const tours = data.tournaments || [];
         const pastTours = data.pastTournaments || [];
+        allCurrentTours = tours; // ★追加
         allPastTours = pastTours;
         let html = '';
 
@@ -263,6 +265,8 @@
                 <button class="btn-att ${ev.myStatus === '未定' ? 'active-tbd' : ''}" onclick="sendAttendance('${ev.eventId}', '未定')">未定</button>
               </div>
               <button onclick="toggleAttList('${ev.eventId}')" style="width:100%; margin-top:8px; padding:8px; background:#f5f5f5; color:#333; border:1px solid #ddd; font-size:0.85em;">👥 出欠を確認する（${(ev.attendees || []).length}件）</button>
+              <button onclick="copyAnnouncement('${ev.eventId}')" style="width:100%; margin-top:6px; padding:8px; background:#e3f2fd; color:#1565c0; border:1px solid #90caf9; font-size:0.85em;">📋 オプチャ告知文をコピー</button>
+              <div id="attList-${ev.eventId}" class="hidden" style="margin-top:8px; padding:8px 10px; background:#fafafa; border:1px solid #eee; border-radius:6px; font-size:0.82em;">
               <div id="attList-${ev.eventId}" class="hidden" style="margin-top:8px; padding:8px 10px; background:#fafafa; border:1px solid #eee; border-radius:6px; font-size:0.82em;">
                 ${renderAttList(ev.attendees || [])}
               </div>
@@ -365,6 +369,51 @@
       if (box) box.classList.toggle('hidden');
     }
 
+    // オプチャ「連絡事項 わいわいG熊本」用の告知文を生成してコピー
+    function copyAnnouncement(eventId) {
+      const ev = allCurrentTours.find(x => String(x.eventId) === String(eventId));
+      if (!ev) return;
+
+      const lines = [
+        `【大会案内】${ev.title}`,
+        `📅 日程：${ev.date || '未定'}`,
+        ev.place ? `📍 会場：${ev.place}` : '',
+        ev.deadline ? `⏰ 締切：${ev.deadline}` : '',
+        ev.memo ? `\n▼詳細・注意事項\n${ev.memo}` : '',
+        ev.fileUrl ? `\n📄 大会要項：${ev.fileUrl}` : '',
+        `\n出欠の回答はミニアプリ（大会受付）からお願いします！`
+      ].filter(Boolean);
+
+      const text = lines.join('\n');
+
+      // クリップボードへコピー（古い環境向けのフォールバック付き）
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          alert('告知文をコピーしました！「連絡事項 わいわいG熊本」に貼り付けてください。');
+        }).catch(() => {
+          fallbackCopyText(text);
+        });
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        alert('告知文をコピーしました！「連絡事項 わいわいG熊本」に貼り付けてください。');
+      } catch (e) {
+        prompt('自動コピーできなかったため、以下をコピーしてください：', text);
+      }
+      document.body.removeChild(ta);
+    }
+    
     function renderAttList(list) {
       if (!list || list.length === 0) {
         return '<p class="meta" style="margin:0;">まだ回答はありません。</p>';
