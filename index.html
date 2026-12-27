@@ -25,10 +25,12 @@
     .btn-att.active-tbd { background: #fb8c00; color: #fff; }
     .hidden { display: none !important; }
     .meta { font-size: 0.85em; color: #555; margin: 3px 0; }
+    .memo-box { background: #f9f9f9; border-left: 3px solid #06C755; padding: 8px 10px; margin: 8px 0; font-size: 0.85em; white-space: pre-wrap; line-height: 1.5; color: #444; }
     .doc-link { display: inline-block; margin-top: 6px; padding: 5px 10px; background: #e3f2fd; color: #1565c0; text-decoration: none; border-radius: 4px; font-size: 0.85em; }
     .badge { display: inline-block; font-size: 0.72em; padding: 2px 7px; border-radius: 10px; margin-bottom: 5px; font-weight: bold; }
     .badge-tour { background: #e8f5e9; color: #2e7d32; }
     .badge-prac { background: #e3f2fd; color: #1565c0; }
+    .badge-past { background: #eeeeee; color: #616161; }
 
     /* 下部ナビゲーションタブ */
     .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #ddd; display: flex; z-index: 20; }
@@ -77,11 +79,10 @@
       <button id="submitBtn" class="btn-primary" onclick="submitRegistration()">登録申請を送信する</button>
     </div>
 
-    <!-- 承認待ち -->
+    <!-- 承認待ち（送信直後に管理者友だち追加を案内） -->
     <div id="pendingView" class="card hidden">
       <h3>申請を受け付けました（承認待ち）</h3>
       <p><span id="pendingName"></span> 様の申請を受け付けました。</p>
-      
       <div style="background:#f1f8e9; padding:14px; border-radius:8px; margin-top:12px;">
         <p style="margin:0 0 8px 0; font-size:0.95em; font-weight:bold; color:#2e7d32;">最後に：管理者を友だち追加してください</p>
         <p class="meta" style="margin-bottom:10px;">本人確認および大会・メンバー間の連絡グループ作成のため、友だち追加が確認でき次第、承認いたします。</p>
@@ -89,7 +90,7 @@
       </div>
     </div>
 
-    <!-- タブ1：大会の出欠受付（トップ） -->
+    <!-- タブ1：大会の出欠受付（トップ）＋ 過去の大会履歴 -->
     <div id="tabTournaments" class="hidden"></div>
 
     <!-- タブ2：月間カレンダー（練習・大会の確認のみ） -->
@@ -110,8 +111,8 @@
     <!-- タブ3：メンバーリスト（管理者連絡・オプチャ誘導） -->
     <div id="tabMembers" class="hidden">
       <div class="card">
-        <h3>管理者へ連絡</h3>
-        <a id="adminContactBtn" href="#" target="_blank" class="btn-primary" style="display:block; text-align:center; text-decoration:none; margin-top:8px;">💬 管理者（前田）のトークルームく</a>
+        <h3>管理者（前田）へ連絡</h3>
+        <a id="adminContactBtn" href="#" target="_blank" class="btn-primary" style="display:block; text-align:center; text-decoration:none; margin-top:8px;">💬 管理者（前田）のトークルームを開く</a>
       </div>
       <div class="card">
         <h3>練習コート・連絡事項の確認</h3>
@@ -150,40 +151,12 @@
       document.getElementById('loadingView').innerHTML = '<p style="color:red;">' + err + '</p>';
     }
 
-    // 出欠確認ボタンの開閉切り替え
-    function toggleAttList(eventId) {
-      const box = document.getElementById(`attList-${eventId}`);
-      if (box) box.classList.toggle('hidden');
-    }
-
-    // 参加・不参加・未定と備考を整理して表示するHTMLを作成
-    function renderAttList(list) {
-      if (!list || list.length === 0) {
-        return '<p class="meta" style="margin:0;">まだ回答はありません。</p>';
-      }
-      const order = { '参加': 1, '未定': 2, '不参加': 3 };
-      const sorted = [...list].sort((a, b) => (order[a.status] || 9) - (order[b.status] || 9));
-      const colorMap = { '参加': '#2e7d32', '不参加': '#c62828', '未定': '#ef6c00' };
-
-      const joinCount = list.filter(x => x.status === '参加').length;
-      const tbdCount = list.filter(x => x.status === '未定').length;
-      const absCount = list.filter(x => x.status === '不参加').length;
-
-      let html = `<div style="margin-bottom:6px; font-weight:bold; color:#444;">参加 ${joinCount} / 未定 ${tbdCount} / 不参加 ${absCount}</div>`;
-      html += sorted.map(a => `
-        <div style="border-top:1px solid #eee; padding:5px 0;">
-          <strong style="color:${colorMap[a.status] || '#333'};">[${a.status}]</strong> ${a.name}
-          ${a.comment ? `<div style="color:#666; margin-top:2px; padding-left:6px;">└ ${a.comment}</div>` : ''}
-        </div>
-      `).join('');
-      return html;
-    }
-    
     async function init() {
       try {
         document.getElementById('openChatBtn').href = OPENCHAT_URL;
         document.getElementById('adminFriendLink').href = ADMIN_LINE_URL;
-        document.getElementById('adminContactBtn').href = ADMIN_LINE_URL; // ← ★この1行を追加
+        document.getElementById('adminContactBtn').href = ADMIN_LINE_URL;
+
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
           liff.login();
@@ -262,17 +235,21 @@
         allCalendarItems = data.calendarItems || [];
 
         const tours = data.tournaments || [];
+        const pastTours = data.pastTournaments || [];
+        let html = '';
+
+        // 1. 受付中・開催3日以内の大会
         if (tours.length === 0) {
-          container.innerHTML = '<div class="card"><p>現在受付中の大会はありません。</p></div>';
+          html += '<div class="card"><p>現在受付中の大会はありません。</p></div>';
         } else {
-          container.innerHTML = tours.map(ev => `
+          html += tours.map(ev => `
             <div class="card" style="border-top: 4px solid #06C755;">
               <span class="badge badge-tour">大会受付</span>
               <h3>${ev.title}</h3>
               <p class="meta">📅 日程：${ev.date}</p>
               ${ev.place ? `<p class="meta">📍 会場：${ev.place}</p>` : ''}
               ${ev.deadline ? `<p class="meta">⏰ 締切：${ev.deadline}</p>` : ''}
-              ${ev.memo ? `<div style="background:#f9f9f9; border-left:3px solid #06C755; padding:8px 10px; margin:8px 0; font-size:0.85em; white-space:pre-wrap; line-height:1.5; color:#444;">${ev.memo}</div>` : ''}
+              ${ev.memo ? `<div class="memo-box">${ev.memo}</div>` : ''}
               ${ev.fileUrl ? `<a href="${ev.fileUrl}" target="_blank" class="doc-link">📄 大会要項を開く</a>` : ''}
               <label>備考（ペア希望など）</label>
               <input type="text" id="comment-${ev.eventId}" value="${ev.myComment}" placeholder="任意入力">
@@ -288,10 +265,68 @@
             </div>
           `).join('');
         }
+
+        // 2. 過去の大会履歴（開催から4日以上経過したもの：閲覧専用）
+        if (pastTours.length > 0) {
+          html += `
+            <button onclick="togglePastArea()" style="width:100%; padding:12px; margin-top:4px; margin-bottom:10px; background:#e0e0e0; color:#333; font-size:0.9em;">
+              📁 過去の大会履歴を見る（${pastTours.length}件）
+            </button>
+            <div id="pastTournamentsArea" class="hidden">
+              ${pastTours.map(ev => `
+                <div class="card" style="border-top: 4px solid #9e9e9e; background:#fafafa;">
+                  <span class="badge badge-past">終了・履歴</span>
+                  <h3>${ev.title}</h3>
+                  <p class="meta">📅 日程：${ev.date}</p>
+                  ${ev.place ? `<p class="meta">📍 会場：${ev.place}</p>` : ''}
+                  ${ev.memo ? `<div class="memo-box">${ev.memo}</div>` : ''}
+                  ${ev.fileUrl ? `<a href="${ev.fileUrl}" target="_blank" class="doc-link">📄 大会要項を開く</a>` : ''}
+                  <div style="margin-top:10px; padding:8px 10px; background:#fff; border:1px solid #eee; border-radius:6px; font-size:0.82em;">
+                    ${renderAttList(ev.attendees || [])}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        container.innerHTML = html;
         renderCalendar();
       } catch (err) {
         container.innerHTML = `<div class="card"><p style="color:red;">取得エラー: ${err.message}</p></div>`;
       }
+    }
+
+    function togglePastArea() {
+      const box = document.getElementById('pastTournamentsArea');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function toggleAttList(eventId) {
+      const box = document.getElementById(`attList-${eventId}`);
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function renderAttList(list) {
+      if (!list || list.length === 0) {
+        return '<p class="meta" style="margin:0;">まだ回答はありません。</p>';
+      }
+      const order = { '参加': 1, '未定': 2, '不参加': 3 };
+      const sorted = [...list].sort((a, b) => (order[a.status] || 9) - (order[b.status] || 9));
+      const colorMap = { '参加': '#2e7d32', '不参加': '#c62828', '未定': '#ef6c00' };
+
+      const joinCount = list.filter(x => x.status === '参加').length;
+      const tbdCount = list.filter(x => x.status === '未定').length;
+      const absCount = list.filter(x => x.status === '不参加').length;
+
+      let html = `<div style="margin-bottom:6px; font-weight:bold; color:#444;">参加 ${joinCount} / 未定 ${tbdCount} / 不参加 ${absCount}</div>`;
+      html += sorted.map(a => `
+        <div style="border-top:1px solid #eee; padding:5px 0;">
+          <strong style="color:${colorMap[a.status] || '#333'};">[${a.status}]</strong> ${a.name}
+          ${a.comment ? `<div style="color:#666; margin-top:2px; padding-left:6px;">└ ${a.comment}</div>` : ''}
+        </div>
+      `).join('');
+      return html;
     }
 
     function changeMonth(delta) {
