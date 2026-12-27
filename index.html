@@ -243,6 +243,7 @@
               <p class="meta">📅 日程：${ev.date}</p>
               ${ev.place ? `<p class="meta">📍 会場：${ev.place}</p>` : ''}
               ${ev.deadline ? `<p class="meta">⏰ 締切：${ev.deadline}</p>` : ''}
+              ${ev.memo ? `<div style="background:#f9f9f9; border-left:3px solid #06C755; padding:8px 10px; margin:8px 0; font-size:0.85em; white-space:pre-wrap; line-height:1.5; color:#444;">${ev.memo}</div>` : ''}
               ${ev.fileUrl ? `<a href="${ev.fileUrl}" target="_blank" class="doc-link">📄 大会要項を開く</a>` : ''}
               <label>備考（ペア希望など）</label>
               <input type="text" id="comment-${ev.eventId}" value="${ev.myComment}" placeholder="任意入力">
