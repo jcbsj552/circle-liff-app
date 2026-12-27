@@ -145,10 +145,9 @@
     let calMonth = new Date().getMonth();
     let selectedDateStr = '';
     let membersLoaded = false;
-    let membersLoaded = false;
-    let allPastTours = [];        // ★追加：過去の全大会データを保持
-    let pastVisibleCount = 10;    // ★追加：最初に表示する件数
-    let pastPeriodMonths = 'all'; // ★追加：期間フィルタ（3 / 6 / 12 / all）
+    let allPastTours = [];
+    let pastVisibleCount = 10;
+    let pastPeriodMonths = 'all';
 
     function showError(step, err) {
       document.getElementById('title').innerText = 'エラー (' + step + ')';
@@ -240,6 +239,7 @@
 
         const tours = data.tournaments || [];
         const pastTours = data.pastTournaments || [];
+        allPastTours = pastTours;
         let html = '';
 
         // 1. 受付中・開催3日以内の大会
@@ -271,7 +271,6 @@
         }
 
         // 2. 過去の大会履歴（期間選択 ＋ 10件ずつ表示）
-        allPastTours = pastTours;
         if (pastTours.length > 0) {
           html += `
             <button onclick="togglePastArea()" style="width:100%; padding:12px; margin-top:4px; margin-bottom:10px; background:#e0e0e0; color:#333; font-size:0.9em;">
@@ -295,9 +294,6 @@
         container.innerHTML = html;
         if (pastTours.length > 0) renderPastTournaments();
         renderCalendar();
-
-        container.innerHTML = html;
-        renderCalendar();
       } catch (err) {
         container.innerHTML = `<div class="card"><p style="color:red;">取得エラー: ${err.message}</p></div>`;
       }
@@ -308,25 +304,17 @@
       if (box) box.classList.toggle('hidden');
     }
 
-    function toggleAttList(eventId) {
-      const box = document.getElementById(`attList-${eventId}`);
-      if (box) box.classList.toggle('hidden');
-    }
-
-    // 期間ドロップダウンを変えたとき
     function changePastPeriod(val) {
       pastPeriodMonths = val;
-      pastVisibleCount = 10; // 期間を変えたら表示件数を10件にリセット
+      pastVisibleCount = 10;
       renderPastTournaments();
     }
 
-    // 「さらに10件表示」を押したとき
     function showMorePast() {
       pastVisibleCount += 10;
       renderPastTournaments();
     }
 
-    // 過去の大会履歴を描画
     function renderPastTournaments() {
       const box = document.getElementById('pastListContainer');
       if (!box) return;
@@ -369,6 +357,11 @@
         `;
       }
       box.innerHTML = listHtml;
+    }
+
+    function toggleAttList(eventId) {
+      const box = document.getElementById(`attList-${eventId}`);
+      if (box) box.classList.toggle('hidden');
     }
 
     function renderAttList(list) {
