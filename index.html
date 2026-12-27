@@ -265,7 +265,7 @@
                 <button class="btn-att ${ev.myStatus === '未定' ? 'active-tbd' : ''}" onclick="sendAttendance('${ev.eventId}', '未定')">未定</button>
               </div>
               <button onclick="toggleAttList('${ev.eventId}')" style="width:100%; margin-top:8px; padding:8px; background:#f5f5f5; color:#333; border:1px solid #ddd; font-size:0.85em;">👥 出欠を確認する（${(ev.attendees || []).length}件）</button>
-              <button onclick="copyAnnouncement('${ev.eventId}')" style="width:100%; margin-top:6px; padding:8px; background:#e3f2fd; color:#1565c0; border:1px solid #90caf9; font-size:0.85em;">📋 オプチャ告知文をコピー</button>
+              ${currentUser.role === 'admin' ? `<button onclick="copyAnnouncement('${ev.eventId}')" style="width:100%; margin-top:6px; padding:8px; background:#e3f2fd; color:#1565c0; border:1px solid #90caf9; font-size:0.85em;">📋 オプチャ告知文をコピー</button>` : ''}
               <div id="attList-${ev.eventId}" class="hidden" style="margin-top:8px; padding:8px 10px; background:#fafafa; border:1px solid #eee; border-radius:6px; font-size:0.82em;">
               <div id="attList-${ev.eventId}" class="hidden" style="margin-top:8px; padding:8px 10px; background:#fafafa; border:1px solid #eee; border-radius:6px; font-size:0.82em;">
                 ${renderAttList(ev.attendees || [])}
