@@ -107,15 +107,18 @@
       </div>
     </div>
 
-    <!-- タブ3：メンバーリスト（連絡先・オプチャ誘導） -->
+    <!-- タブ3：メンバーリスト（管理者連絡・オプチャ誘導） -->
     <div id="tabMembers" class="hidden">
       <div class="card">
-        <h3>グループ連絡（オープンチャット）</h3>
-        <p class="meta">全体連絡やメンバー同士のやり取りはこちらを利用してください。</p>
-        <a id="openChatBtn" href="#" target="_blank" class="btn-primary" style="display:block; text-align:center; text-decoration:none;">💬 オープンチャットを開く</a>
+        <h3>管理者へ連絡</h3>
+        <a id="adminContactBtn" href="#" target="_blank" class="btn-primary" style="display:block; text-align:center; text-decoration:none; margin-top:8px;">💬 管理者（前田）のトークルームく</a>
       </div>
       <div class="card">
-        <h3>承認済みメンバー一覧</h3>
+        <h3>練習コート・連絡事項の確認</h3>
+        <a id="openChatBtn" href="#" target="_blank" class="btn-primary" style="display:block; text-align:center; text-decoration:none; margin-top:8px; background:#1565c0;">📢 連絡事項 わいわいG熊本</a>
+      </div>
+      <div class="card">
+        <h3>承認済みメンバー</h3>
         <div id="memberListArea"><p class="meta">読み込み中...</p></div>
       </div>
     </div>
@@ -151,6 +154,7 @@
       try {
         document.getElementById('openChatBtn').href = OPENCHAT_URL;
         document.getElementById('adminFriendLink').href = ADMIN_LINE_URL;
+        document.getElementById('adminContactBtn').href = ADMIN_LINE_URL; // ← ★この1行を追加
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
           liff.login();
