@@ -79,8 +79,14 @@
 
     <!-- 承認待ち -->
     <div id="pendingView" class="card hidden">
-      <h3>承認待ちです</h3>
-      <p><span id="pendingName"></span> 様の申請を受け付けました。管理者の承認完了までお待ちください。</p>
+      <h3>申請を受け付けました（承認待ち）</h3>
+      <p><span id="pendingName"></span> 様の申請を受け付けました。</p>
+      
+      <div style="background:#f1f8e9; padding:14px; border-radius:8px; margin-top:12px;">
+        <p style="margin:0 0 8px 0; font-size:0.95em; font-weight:bold; color:#2e7d32;">最後に：管理者を友だち追加してください</p>
+        <p class="meta" style="margin-bottom:10px;">本人確認および大会・メンバー間の連絡グループ作成のため、友だち追加が確認でき次第、承認いたします。</p>
+        <a id="adminFriendLink" href="#" target="_blank" style="display:block; text-align:center; background:#06C755; color:#fff; padding:12px; border-radius:6px; text-decoration:none; font-weight:bold;">＋ 管理者を友だち追加する</a>
+      </div>
     </div>
 
     <!-- タブ1：大会の出欠受付（トップ） -->
@@ -127,6 +133,7 @@
     const LIFF_ID = '2013439147-miKzwAgR';
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxdIji8KDp52_s_JJv6tTHUNUApuY9dqYAAFaa1BNEqldxFDX9WR6ZUKiRmBTi6IZ_0/exec';
     const OPENCHAT_URL = 'https://line.me/ti/g2/YZia3zBr2VfaAwJ5wQPHCniqR1buLF5Cq8T8sw?utm_source=invitation&utm_medium=link_copy&utm_campaign=default'; // オープンチャットの招待URL
+    const ADMIN_LINE_URL = 'https://line.me/ti/p/rlJqRO34HY';
 
     let currentUser = { userId: '', name: '', role: '' };
     let allCalendarItems = [];
@@ -143,6 +150,7 @@
     async function init() {
       try {
         document.getElementById('openChatBtn').href = OPENCHAT_URL;
+        document.getElementById('adminFriendLink').href = ADMIN_LINE_URL;
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
           liff.login();
