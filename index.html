@@ -6,33 +6,69 @@
   <title>サークル管理アプリ</title>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
-    body { font-family: sans-serif; padding: 15px; background: #f5f5f5; color: #333; margin: 0; }
-    .card { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); max-width: 500px; margin: 0 auto 15px auto; }
-    h2 { margin: 0 0 10px 0; font-size: 1.2em; color: #06C755; }
+    * { box-sizing: border-box; }
+    body { font-family: sans-serif; padding: 0 0 70px 0; background: #f5f5f5; color: #333; margin: 0; }
+    .header { background: #06C755; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 10; }
+    .header h2 { margin: 0; font-size: 1.1em; }
+    .header small { opacity: 0.9; font-size: 0.8em; }
+    .wrap { padding: 12px; max-width: 520px; margin: 0 auto; }
+    .card { background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 12px; }
     h3 { margin: 0 0 6px 0; font-size: 1.05em; }
-    label { display: block; margin-top: 12px; font-weight: bold; font-size: 0.9em; }
-    input[type="text"], input[type="date"] { width: 100%; padding: 10px; margin-top: 4px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; font-size: 0.95em; }
-    button { padding: 10px 14px; border: none; border-radius: 6px; font-size: 0.95em; font-weight: bold; cursor: pointer; }
-    .btn-primary { width: 100%; margin-top: 16px; background: #06C755; color: #fff; }
+    label { display: block; margin-top: 10px; font-weight: bold; font-size: 0.85em; }
+    input[type="text"], input[type="date"] { width: 100%; padding: 9px; margin-top: 4px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.95em; }
+    button { border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .btn-primary { width: 100%; padding: 11px; margin-top: 14px; background: #06C755; color: #fff; font-size: 0.95em; }
     .btn-group { display: flex; gap: 6px; margin-top: 10px; }
-    .btn-att { flex: 1; background: #eee; color: #333; padding: 8px 4px; font-size: 0.85em; }
+    .btn-att { flex: 1; background: #eee; color: #333; padding: 9px 4px; font-size: 0.85em; }
     .btn-att.active-join { background: #06C755; color: #fff; }
     .btn-att.active-absent { background: #e53935; color: #fff; }
     .btn-att.active-tbd { background: #fb8c00; color: #fff; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     .meta { font-size: 0.85em; color: #555; margin: 3px 0; }
     .doc-link { display: inline-block; margin-top: 6px; padding: 5px 10px; background: #e3f2fd; color: #1565c0; text-decoration: none; border-radius: 4px; font-size: 0.85em; }
-    .event-card { border-top: 4px solid #06C755; }
-    .status-badge { display: inline-block; font-size: 0.8em; padding: 2px 8px; border-radius: 12px; background: #e8f5e9; color: #2e7d32; margin-left: 6px; }
+    .badge { display: inline-block; font-size: 0.72em; padding: 2px 7px; border-radius: 10px; margin-bottom: 5px; font-weight: bold; }
+    .badge-tour { background: #e8f5e9; color: #2e7d32; }
+    .badge-prac { background: #e3f2fd; color: #1565c0; }
+
+    /* 下部ナビゲーションタブ */
+    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #ddd; display: flex; z-index: 20; }
+    .tab-btn { flex: 1; padding: 10px 4px; background: none; color: #777; font-size: 0.78em; border-radius: 0; }
+    .tab-btn.active { color: #06C755; border-top: 3px solid #06C755; padding-top: 7px; }
+
+    /* 月間カレンダー */
+    .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .cal-nav button { background: #eee; color: #333; padding: 6px 12px; font-size: 0.85em; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+    .cal-dow { font-size: 0.75em; font-weight: bold; padding: 4px 0; color: #666; }
+    .cal-dow.sun { color: #e53935; }
+    .cal-dow.sat { color: #1e88e5; }
+    .cal-cell { min-height: 54px; padding: 3px 1px; border: 1px solid #eee; border-radius: 4px; background: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+    .cal-cell.empty { background: #fafafa; border: none; cursor: default; }
+    .cal-cell.selected { border: 2px solid #06C755; background: #f1f8e9; }
+    .cal-cell.today .cal-day { background: #06C755; color: #fff; border-radius: 50%; width: 20px; height: 20px; line-height: 20px; }
+    .cal-day { font-size: 0.8em; margin-bottom: 2px; }
+    .cal-tag { font-size: 0.62em; line-height: 1.2; padding: 1px 3px; border-radius: 3px; width: 95%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 1px; }
+    .tag-prac { background: #bbdefb; color: #0d47a1; }
+    .tag-tour { background: #c8e6c9; color: #1b5e20; }
+
+    /* メンバーリスト */
+    .member-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+    .member-row:last-child { border-bottom: none; }
+    .contact-links a { display: inline-block; margin-left: 6px; padding: 4px 8px; background: #e8f5e9; color: #2e7d32; text-decoration: none; border-radius: 4px; font-size: 0.8em; font-weight: bold; }
   </style>
 </head>
 <body>
-  <div class="card">
+  <div class="header">
     <h2 id="title">読み込み中...</h2>
-    <div id="loadingView"><p>LINEアカウントを確認しています...</p></div>
+    <small id="subTitle"></small>
+  </div>
+
+  <div class="wrap">
+    <!-- 初期ロード -->
+    <div id="loadingView" class="card"><p>LINEアカウントを確認しています...</p></div>
 
     <!-- 新規登録申請フォーム -->
-    <div id="registerView" class="hidden">
+    <div id="registerView" class="card hidden">
       <p>利用を開始するには、以下の情報を入力して申請してください。</p>
       <label for="nameInput">氏名（フルネーム）</label>
       <input type="text" id="nameInput" placeholder="例：山田 太郎">
@@ -41,26 +77,63 @@
       <button id="submitBtn" class="btn-primary" onclick="submitRegistration()">登録申請を送信する</button>
     </div>
 
-    <!-- 承認待ち画面 -->
-    <div id="pendingView" class="hidden">
-      <p><strong>承認待ちです</strong></p>
+    <!-- 承認待ち -->
+    <div id="pendingView" class="card hidden">
+      <h3>承認待ちです</h3>
       <p><span id="pendingName"></span> 様の申請を受け付けました。管理者の承認完了までお待ちください。</p>
     </div>
 
-    <!-- 承認済みヘッダー -->
-    <div id="approvedHeader" class="hidden">
-      <p style="margin:0;">ログイン中：<strong id="memberName"></strong> さん <span id="roleBadge" class="status-badge"></span></p>
+    <!-- タブ1：大会の出欠受付（トップ） -->
+    <div id="tabTournaments" class="hidden"></div>
+
+    <!-- タブ2：月間カレンダー（練習・大会の確認のみ） -->
+    <div id="tabCalendar" class="hidden">
+      <div class="card">
+        <div class="cal-nav">
+          <button onclick="changeMonth(-1)">＜ 前月</button>
+          <strong id="calMonthLabel"></strong>
+          <button onclick="changeMonth(1)">次月 ＞</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="card" id="calDetailBox">
+        <p class="meta">日付をタップすると予定の詳細が表示されます。</p>
+      </div>
+    </div>
+
+    <!-- タブ3：メンバーリスト（連絡先・オプチャ誘導） -->
+    <div id="tabMembers" class="hidden">
+      <div class="card">
+        <h3>グループ連絡（オープンチャット）</h3>
+        <p class="meta">全体連絡やメンバー同士のやり取りはこちらを利用してください。</p>
+        <a id="openChatBtn" href="#" target="_blank" class="btn-primary" style="display:block; text-align:center; text-decoration:none;">💬 オープンチャットを開く</a>
+      </div>
+      <div class="card">
+        <h3>承認済みメンバー一覧</h3>
+        <div id="memberListArea"><p class="meta">読み込み中...</p></div>
+      </div>
     </div>
   </div>
 
-  <!-- 大会・マイカレンダー予定一覧 -->
-  <div id="eventsContainer" class="hidden"></div>
+  <!-- 下部タブバー（承認済み会員のみ表示） -->
+  <div id="tabBar" class="tab-bar hidden">
+    <button id="btnTabTournaments" class="tab-btn active" onclick="switchTab('tournaments')">🏆 大会受付</button>
+    <button id="btnTabCalendar" class="tab-btn" onclick="switchTab('calendar')">📅 カレンダー</button>
+    <button id="btnTabMembers" class="tab-btn" onclick="switchTab('members')">👥 メンバー</button>
+  </div>
 
   <script>
-    // ★以下の2箇所をご自身の値に書き換えてください（' は残す）
+    // ★以下の3箇所をご自身の値に書き換えてください
     const LIFF_ID = '2013439147-miKzwAgR';
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxdIji8KDp52_s_JJv6tTHUNUApuY9dqYAAFaa1BNEqldxFDX9WR6ZUKiRmBTi6IZ_0/exec';
+    const OPENCHAT_URL = 'https://line.me/ti/g2/YZia3zBr2VfaAwJ5wQPHCniqR1buLF5Cq8T8sw?utm_source=invitation&utm_medium=link_copy&utm_campaign=default'; // オープンチャットの招待URL
+
     let currentUser = { userId: '', name: '', role: '' };
+    let allCalendarItems = [];
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let selectedDateStr = '';
+    let membersLoaded = false;
 
     function showError(step, err) {
       document.getElementById('title').innerText = 'エラー (' + step + ')';
@@ -69,6 +142,7 @@
 
     async function init() {
       try {
+        document.getElementById('openChatBtn').href = OPENCHAT_URL;
         await liff.init({ liffId: LIFF_ID });
         if (!liff.isLoggedIn()) {
           liff.login();
@@ -92,17 +166,17 @@
           document.getElementById('title').innerText = 'サークル会員登録申請';
           document.getElementById('registerView').classList.remove('hidden');
         } else if (data.status === 'pending') {
-          document.getElementById('title').innerText = '確認中';
+          document.getElementById('title').innerText = '承認待ち';
           document.getElementById('pendingName').innerText = data.name;
           document.getElementById('pendingView').classList.remove('hidden');
         } else if (data.status === 'approved') {
           currentUser.name = data.name;
           currentUser.role = data.role;
-          document.getElementById('title').innerText = '予定・大会受付';
-          document.getElementById('memberName').innerText = data.name;
-          document.getElementById('roleBadge').innerText = data.role === 'admin' ? '管理者' : '会員';
-          document.getElementById('approvedHeader').classList.remove('hidden');
-          await loadEvents();
+          document.getElementById('title').innerText = '大会の出欠受付';
+          document.getElementById('subTitle').innerText = `${data.name} さん（${data.role === 'admin' ? '管理者' : '会員'}）`;
+          document.getElementById('tabBar').classList.remove('hidden');
+          switchTab('tournaments');
+          await loadEventsData();
         } else {
           document.getElementById('title').innerText = 'アクセス制限';
           document.getElementById('loadingView').classList.remove('hidden');
@@ -113,43 +187,149 @@
       }
     }
 
-    async function loadEvents() {
-      const container = document.getElementById('eventsContainer');
-      container.classList.remove('hidden');
-      container.innerHTML = '<div class="card"><p>予定を読み込み中...</p></div>';
+    function switchTab(tabName) {
+      document.getElementById('tabTournaments').classList.add('hidden');
+      document.getElementById('tabCalendar').classList.add('hidden');
+      document.getElementById('tabMembers').classList.add('hidden');
+      document.getElementById('btnTabTournaments').classList.remove('active');
+      document.getElementById('btnTabCalendar').classList.remove('active');
+      document.getElementById('btnTabMembers').classList.remove('active');
 
+      if (tabName === 'tournaments') {
+        document.getElementById('title').innerText = '大会の出欠受付';
+        document.getElementById('tabTournaments').classList.remove('hidden');
+        document.getElementById('btnTabTournaments').classList.add('active');
+      } else if (tabName === 'calendar') {
+        document.getElementById('title').innerText = '練習・大会カレンダー';
+        document.getElementById('tabCalendar').classList.remove('hidden');
+        document.getElementById('btnTabCalendar').classList.add('active');
+        renderCalendar();
+      } else if (tabName === 'members') {
+        document.getElementById('title').innerText = 'メンバー・連絡';
+        document.getElementById('tabMembers').classList.remove('hidden');
+        document.getElementById('btnTabMembers').classList.add('active');
+        if (!membersLoaded) loadMembers();
+      }
+    }
+
+    async function loadEventsData() {
+      const container = document.getElementById('tabTournaments');
+      container.innerHTML = '<div class="card"><p>読み込み中...</p></div>';
       try {
         const res = await fetch(`${GAS_API_URL}?action=events&userId=${encodeURIComponent(currentUser.userId)}`);
         const data = await res.json();
+        allCalendarItems = data.calendarItems || [];
 
-        if (!data.events || data.events.length === 0) {
-          container.innerHTML = '<div class="card"><p>現在登録されている予定・大会はありません。</p></div>';
+        const tours = data.tournaments || [];
+        if (tours.length === 0) {
+          container.innerHTML = '<div class="card"><p>現在受付中の大会はありません。</p></div>';
+        } else {
+          container.innerHTML = tours.map(ev => `
+            <div class="card" style="border-top: 4px solid #06C755;">
+              <span class="badge badge-tour">大会受付</span>
+              <h3>${ev.title}</h3>
+              <p class="meta">📅 日程：${ev.date}</p>
+              ${ev.place ? `<p class="meta">📍 会場：${ev.place}</p>` : ''}
+              ${ev.deadline ? `<p class="meta">⏰ 締切：${ev.deadline}</p>` : ''}
+              ${ev.fileUrl ? `<a href="${ev.fileUrl}" target="_blank" class="doc-link">📄 大会要項を開く</a>` : ''}
+              <label>備考（ペア希望など）</label>
+              <input type="text" id="comment-${ev.eventId}" value="${ev.myComment}" placeholder="任意入力">
+              <div class="btn-group">
+                <button class="btn-att ${ev.myStatus === '参加' ? 'active-join' : ''}" onclick="sendAttendance('${ev.eventId}', '参加')">参加</button>
+                <button class="btn-att ${ev.myStatus === '不参加' ? 'active-absent' : ''}" onclick="sendAttendance('${ev.eventId}', '不参加')">不参加</button>
+                <button class="btn-att ${ev.myStatus === '未定' ? 'active-tbd' : ''}" onclick="sendAttendance('${ev.eventId}', '未定')">未定</button>
+              </div>
+            </div>
+          `).join('');
+        }
+        renderCalendar();
+      } catch (err) {
+        container.innerHTML = `<div class="card"><p style="color:red;">取得エラー: ${err.message}</p></div>`;
+      }
+    }
+
+    function changeMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      document.getElementById('calMonthLabel').innerText = `${calYear}年 ${calMonth + 1}月`;
+      const grid = document.getElementById('calGrid');
+      const dows = ['日','月','火','水','木','金','土'];
+      let html = dows.map((d, i) => `<div class="cal-dow ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join('');
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="cal-cell empty"></div>`;
+      }
+
+      for (let day = 1; day <= lastDate; day++) {
+        const mStr = String(calMonth + 1).padStart(2, '0');
+        const dStr = String(day).padStart(2, '0');
+        const dateKey = `${calYear}-${mStr}-${dStr}`;
+        const items = allCalendarItems.filter(it => it.date === dateKey);
+        const tags = items.slice(0, 2).map(it =>
+          `<div class="cal-tag ${it.category==='大会'?'tag-tour':'tag-prac'}">${it.title}</div>`
+        ).join('');
+
+        const cls = ['cal-cell'];
+        if (dateKey === todayStr) cls.push('today');
+        if (dateKey === selectedDateStr) cls.push('selected');
+
+        html += `<div class="${cls.join(' ')}" onclick="selectDate('${dateKey}')"><div class="cal-day">${day}</div>${tags}</div>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function selectDate(dateKey) {
+      selectedDateStr = dateKey;
+      renderCalendar();
+      const box = document.getElementById('calDetailBox');
+      const items = allCalendarItems.filter(it => it.date === dateKey);
+      if (items.length === 0) {
+        box.innerHTML = `<h3>${dateKey}</h3><p class="meta">予定はありません。</p>`;
+        return;
+      }
+      box.innerHTML = `<h3>${dateKey} の予定</h3>` + items.map(it => `
+        <div style="border-top:1px solid #eee; padding:8px 0;">
+          <span class="badge ${it.category==='大会'?'badge-tour':'badge-prac'}">${it.category}</span>
+          <div><strong>${it.title}</strong></div>
+          ${it.time ? `<p class="meta">🕒 ${it.time}</p>` : ''}
+          ${it.place ? `<p class="meta">📍 ${it.place}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function loadMembers() {
+      const area = document.getElementById('memberListArea');
+      try {
+        const res = await fetch(`${GAS_API_URL}?action=members&userId=${encodeURIComponent(currentUser.userId)}`);
+        const data = await res.json();
+        membersLoaded = true;
+        if (!data.members || data.members.length === 0) {
+          area.innerHTML = '<p class="meta">承認済みメンバーがいません。</p>';
           return;
         }
-
-        container.innerHTML = data.events.map(ev => `
-          <div class="card event-card">
-            <span class="status-badge" style="margin:0 0 6px 0; background:${ev.source === 'calendar' ? '#e3f2fd' : '#e8f5e9'}; color:${ev.source === 'calendar' ? '#1565c0' : '#2e7d32'};">
-              ${ev.category || '予定'}
-            </span>
-            <h3>${ev.title}</h3>
-            <p class="meta">📅 日程：${ev.date}</p>
-            ${ev.place ? `<p class="meta">📍 会場：${ev.place}</p>` : ''}
-            ${ev.deadline ? `<p class="meta">⏰ 締切：${ev.deadline}</p>` : ''}
-            ${ev.fileUrl ? `<a href="${ev.fileUrl}" target="_blank" class="doc-link">📄 大会要項を開く</a>` : ''}
-            
-            <label style="margin-top:10px; font-size:0.8em;">備考（ペア希望など）</label>
-            <input type="text" id="comment-${ev.eventId}" value="${ev.myComment}" placeholder="任意入力">
-            
-            <div class="btn-group">
-              <button class="btn-att ${ev.myStatus === '参加' ? 'active-join' : ''}" onclick="sendAttendance('${ev.eventId}', '参加')">参加</button>
-              <button class="btn-att ${ev.myStatus === '不参加' ? 'active-absent' : ''}" onclick="sendAttendance('${ev.eventId}', '不参加')">不参加</button>
-              <button class="btn-att ${ev.myStatus === '未定' ? 'active-tbd' : ''}" onclick="sendAttendance('${ev.eventId}', '未定')">未定</button>
+        area.innerHTML = data.members.map(m => `
+          <div class="member-row">
+            <div>
+              <strong>${m.name}</strong>
+              <span class="badge ${m.role==='管理者'?'badge-tour':'badge-prac'}" style="margin-left:6px;">${m.role}</span>
+            </div>
+            <div class="contact-links">
+              ${m.phone ? `<a href="tel:${m.phone}">📞 電話</a>` : ''}
+              ${m.email ? `<a href="mailto:${m.email}">✉️ メール</a>` : ''}
             </div>
           </div>
         `).join('');
       } catch (err) {
-        container.innerHTML = `<div class="card"><p style="color:red;">予定取得エラー: ${err.message}</p></div>`;
+        area.innerHTML = `<p style="color:red;">取得エラー: ${err.message}</p>`;
       }
     }
 
@@ -170,8 +350,8 @@
         });
         const data = await res.json();
         if (data.success) {
-          alert(`「${status}」で登録しました（氏名：${currentUser.name}）`);
-          await loadEvents();
+          alert(`「${status}」で登録しました`);
+          await loadEventsData();
         } else {
           alert('エラー: ' + data.message);
         }
@@ -190,7 +370,6 @@
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
       btn.innerText = '送信中...';
-
       try {
         const res = await fetch(GAS_API_URL, {
           method: 'POST',
@@ -205,7 +384,7 @@
         const data = await res.json();
         if (data.success) {
           document.getElementById('registerView').classList.add('hidden');
-          document.getElementById('title').innerText = '確認中';
+          document.getElementById('title').innerText = '承認待ち';
           document.getElementById('pendingName').innerText = name;
           document.getElementById('pendingView').classList.remove('hidden');
         } else {
