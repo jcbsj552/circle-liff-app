@@ -531,8 +531,11 @@
     function renderDetailBox(dateKey) {
       const box = document.getElementById('calDetailBox');
       const items = allCalendarItems.filter(it => it.date === dateKey);
+      const isToday = dateKey === getTodayStr();
+
       if (items.length === 0) {
-        box.innerHTML = `<h3>${dateKey}</h3>`;
+        const emptyMsg = isToday ? '本日は予定はありません' : 'この日は予定はありません';
+        box.innerHTML = `<h3>${dateKey}</h3><p class="meta" style="margin:6px 0 0 0;">${emptyMsg}</p>`;
         return;
       }
       box.innerHTML = `<h3>${dateKey}</h3>` + items.map(it => {
