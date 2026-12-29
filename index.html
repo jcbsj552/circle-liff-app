@@ -44,10 +44,12 @@
     .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .cal-nav button { background: #eee; color: #333; padding: 6px 12px; font-size: 0.85em; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; align-items: stretch; }
-    .cal-dow { font-size: 0.75em; font-weight: bold; padding: 4px 0; color: #666; }
+    .cal-dow { font-size: 0.75em; font-weight: bold; padding: 4px 0; color: #666; white-space: nowrap; }
     .cal-dow.sun { color: #e53935; }
     .cal-dow.sat { color: #1e88e5; }
     .cal-cell { height: auto; min-width: 0; overflow: hidden; padding: 3px 2px 5px 2px; border: 1px solid #eee; border-radius: 4px; background: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+    .cal-cell.compact { padding: 3px 1px 5px 1px; }
+    .cal-cell.compact .cal-tag { display: none; }
     .cal-cell.empty { background: #fafafa; border: none; cursor: default; }
     .cal-cell.selected { border: 2px solid #06C755; background: #f1f8e9; }
     .cal-cell.today .cal-day { background: #06C755; color: #fff; border-radius: 50%; width: 20px; height: 20px; line-height: 20px; }
@@ -467,20 +469,42 @@
       document.getElementById('calMonthLabel').innerText = `${calYear}年 ${calMonth + 1}月`;
       const grid = document.getElementById('calGrid');
       const dows = ['日','月','火','水','木','金','土'];
-      let html = dows.map((d, i) => `<div class="cal-dow ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join('');
 
       const firstDay = new Date(calYear, calMonth, 1).getDay();
       const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
       const todayStr = getTodayStr();
+
+      const ymPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-`;
+      const dowHasEvents = [false, false, false, false, false, false, false];
+
+      for (let day = 1; day <= lastDate; day++) {
+        const dStr = String(day).padStart(2, '0');
+        const dateKey = `${ymPrefix}${dStr}`;
+        const hasItem = allCalendarItems.some(it => it.date === dateKey);
+        if (hasItem) {
+          const dow = new Date(calYear, calMonth, day).getDay();
+          dowHasEvents[dow] = true;
+        }
+      }
+
+      // 予定が1件もない曜日は最小幅、ある曜日は均等幅（1fr）
+      const activeCount = dowHasEvents.filter(Boolean).length;
+      const colTemplate = dowHasEvents
+        .map(hasEv => (hasEv || activeCount === 0 ? 'minmax(0, 1fr)' : '30px'))
+        .join(' ');
+      grid.style.gridTemplateColumns = colTemplate;
+
+      let html = dows.map((d, i) => `<div class="cal-dow ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join('');
 
       for (let i = 0; i < firstDay; i++) {
         html += `<div class="cal-cell empty"></div>`;
       }
 
       for (let day = 1; day <= lastDate; day++) {
-        const mStr = String(calMonth + 1).padStart(2, '0');
         const dStr = String(day).padStart(2, '0');
-        const dateKey = `${calYear}-${mStr}-${dStr}`;
+        const dateKey = `${ymPrefix}${dStr}`;
+        const dow = new Date(calYear, calMonth, day).getDay();
+        const isCompact = activeCount > 0 && !dowHasEvents[dow];
         const items = allCalendarItems.filter(it => it.date === dateKey);
 
         const tags = items.slice(0, 2).map(it => {
@@ -496,6 +520,7 @@
         }).join('');
 
         const cls = ['cal-cell'];
+        if (isCompact) cls.push('compact');
         if (dateKey === todayStr) cls.push('today');
         if (dateKey === selectedDateStr) cls.push('selected');
 
@@ -503,7 +528,6 @@
       }
       grid.innerHTML = html;
     }
-
     function renderDetailBox(dateKey) {
       const box = document.getElementById('calDetailBox');
       const items = allCalendarItems.filter(it => it.date === dateKey);
