@@ -2,12 +2,12 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>サークル管理アプリ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>わいわいＧ熊本メンバーアプリ</title>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: sans-serif; padding: 0 0 70px 0; background: #f5f5f5; color: #333; margin: 0; }
+    body { font-family: sans-serif; padding: 0 0 calc(76px + env(safe-area-inset-bottom)) 0; background: #f5f5f5; color: #333; margin: 0; }
     .header { background: #06C755; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 10; }
     .header h2 { margin: 0; font-size: 1.1em; }
     .header small { opacity: 0.9; font-size: 0.8em; }
@@ -33,11 +33,12 @@
     .badge-prac { background: #e3f2fd; color: #1565c0; }
     .badge-past { background: #eeeeee; color: #616161; }
     .badge-deadline { background: #ffe0b2; color: #e65100; }
+    .badge-new { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
 
-    /* 下部ナビゲーションタブ */
-    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #ddd; display: flex; z-index: 20; }
-    .tab-btn { flex: 1; padding: 10px 4px; background: none; color: #777; font-size: 0.78em; border-radius: 0; }
-    .tab-btn.active { color: #06C755; border-top: 3px solid #06C755; padding-top: 7px; }
+    /* 下部ナビゲーションタブ（iPhone向けに高さを固定） */
+    .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #ddd; display: flex; z-index: 20; padding-bottom: env(safe-area-inset-bottom); }
+    .tab-btn { flex: 1; height: 54px; padding: 6px 4px; background: none; color: #777; font-size: 0.8em; border-radius: 0; border-top: 3px solid transparent; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+    .tab-btn.active { color: #06C755; border-top-color: #06C755; }
 
     /* 月間カレンダー */
     .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -52,9 +53,9 @@
     .cal-cell.today .cal-day { background: #06C755; color: #fff; border-radius: 50%; width: 20px; height: 20px; line-height: 20px; }
     .cal-day { font-size: 0.8em; margin-bottom: 2px; }
     .cal-tag { font-size: 0.62em; line-height: 1.2; padding: 1px 3px; border-radius: 3px; width: 95%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 1px; }
-    .tag-prac { background: #bbdefb; color: #0d47a1; }      /* 練習：青 */
-    .tag-tour { background: #c8e6c9; color: #1b5e20; }      /* 大会：緑 */
-    .tag-deadline { background: #ffe0b2; color: #e65100; }  /* 申込締切：オレンジ */
+    .tag-prac { background: #bbdefb; color: #0d47a1; }
+    .tag-tour { background: #c8e6c9; color: #1b5e20; }
+    .tag-deadline { background: #ffe0b2; color: #e65100; }
 
     /* メンバーリスト */
     .member-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
@@ -64,7 +65,7 @@
 </head>
 <body>
   <div class="header">
-    <h2 id="title">読み込み中...</h2>
+    <h2 id="title">わいわいＧ熊本メンバーアプリ</h2>
     <small id="subTitle"></small>
   </div>
 
@@ -136,7 +137,6 @@
   </div>
 
   <script>
-    // ★以下の設定値
     const LIFF_ID = '2013439147-miKzwAgR';
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxdIji8KDp52_s_JJv6tTHUNUApuY9dqYAAFaa1BNEqldxFDX9WR6ZUKiRmBTi6IZ_0/exec';
     const OPENCHAT_URL = 'https://line.me/ti/g2/YZia3zBr2VfaAwJ5wQPHCniqR1buLF5Cq8T8sw?utm_source=invitation&utm_medium=link_copy&utm_campaign=default';
@@ -184,7 +184,7 @@
         document.getElementById('loadingView').classList.add('hidden');
 
         if (!data.registered) {
-          document.getElementById('title').innerText = 'サークル会員登録申請';
+          document.getElementById('title').innerText = 'わいわいＧ熊本メンバーアプリ';
           document.getElementById('registerView').classList.remove('hidden');
         } else if (data.status === 'pending') {
           document.getElementById('title').innerText = '承認待ち';
@@ -252,7 +252,6 @@
       try {
         const res = await fetch(`${GAS_API_URL}?action=events&userId=${encodeURIComponent(currentUser.userId)}`);
         const data = await res.json();
-        // 要項アップロード（Eventsシート由来＝category==='大会'）はカレンダーから除外
         allCalendarItems = data.calendarItems || [];
 
         const tours = data.tournaments || [];
@@ -261,7 +260,6 @@
         allPastTours = pastTours;
         let html = '';
 
-        // 1. 受付中・開催3日以内の大会
         if (tours.length === 0) {
           html += '<div class="card"><p>現在受付中の大会はありません。</p></div>';
         } else {
@@ -288,7 +286,6 @@
           `).join('');
         }
 
-        // 2. 過去の大会履歴（期間選択 ＋ 10件ずつ表示）
         if (pastTours.length > 0) {
           html += `
             <button onclick="togglePastArea()" style="width:100%; padding:12px; margin-top:4px; margin-bottom:10px; background:#e0e0e0; color:#333; font-size:0.9em;">
@@ -383,7 +380,6 @@
       if (box) box.classList.toggle('hidden');
     }
 
-    // オプチャ「連絡事項 わいわいG熊本」用の告知文を生成してコピー
     function copyAnnouncement(eventId) {
       const ev = allCurrentTours.find(x => String(x.eventId) === String(eventId));
       if (!ev) return;
@@ -431,19 +427,9 @@
       if (!list || list.length === 0) {
         return '<p class="meta" style="margin:0;">まだ回答はありません。</p>';
       }
-      const order = {
-        '参加': 1,
-        '人数不足なら参加': 2,
-        '未定': 3,
-        '不参加': 4
-      };
+      const order = { '参加': 1, '人数不足なら参加': 2, '未定': 3, '不参加': 4 };
       const sorted = [...list].sort((a, b) => (order[a.status] || 9) - (order[b.status] || 9));
-      const colorMap = {
-        '参加': '#2e7d32',
-        '人数不足なら参加': '#00695c',
-        '不参加': '#c62828',
-        '未定': '#ef6c00'
-      };
+      const colorMap = { '参加': '#2e7d32', '人数不足なら参加': '#00695c', '不参加': '#c62828', '未定': '#ef6c00' };
 
       const joinCount = list.filter(x => x.status === '参加').length;
       const shortageCount = list.filter(x => x.status === '人数不足なら参加').length;
@@ -526,6 +512,14 @@
       }).join('');
     }
 
+    function isNewMember(registeredAt) {
+      if (!registeredAt) return false;
+      const d = new Date(registeredAt);
+      if (isNaN(d.getTime())) return false;
+      const diffDays = (Date.now() - d.getTime()) / (1000 * 60 * 60 * 24);
+      return diffDays >= 0 && diffDays <= 31;
+    }
+
     async function loadMembers() {
       const area = document.getElementById('memberListArea');
       try {
@@ -540,7 +534,8 @@
           <div class="member-row">
             <div>
               <strong>${m.name}</strong>
-              <span class="badge ${m.role==='管理者'?'badge-tour':'badge-prac'}" style="margin-left:6px;">${m.role}</span>
+              ${isNewMember(m.registeredAt) ? '<span class="badge badge-new" style="margin-left:6px;">New</span>' : ''}
+              <span class="badge ${m.role==='管理者'?'badge-tour':'badge-prac'}" style="margin-left:4px;">${m.role}</span>
             </div>
             <div class="contact-links">
               ${m.phone ? `<a href="tel:${m.phone}">📞 電話</a>` : ''}
