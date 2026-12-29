@@ -530,19 +530,29 @@
           area.innerHTML = '<p class="meta">承認済みメンバーがいません。</p>';
           return;
         }
-        area.innerHTML = data.members.map(m => `
-          <div class="member-row">
-            <div>
-              <strong>${m.name}</strong>
-              ${isNewMember(m.registeredAt) ? '<span class="badge badge-new" style="margin-left:6px;">New</span>' : ''}
-              <span class="badge ${m.role==='管理者'?'badge-tour':'badge-prac'}" style="margin-left:4px;">${m.role}</span>
+        area.innerHTML = data.members.map(m => {
+          const isInactiveOver1Year = (() => {
+            if (!m.lastAccess) return false;
+            const d = new Date(m.lastAccess);
+            if (isNaN(d.getTime())) return false;
+            return (Date.now() - d.getTime()) >= 365 * 24 * 60 * 60 * 1000;
+          })();
+
+          return `
+            <div class="member-row">
+              <div>
+                <strong>${m.name}</strong>
+                ${isNewMember(m.registeredAt) ? '<span class="badge badge-new" style="margin-left:6px;">New</span>' : ''}
+                <span class="badge ${m.role==='管理者'?'badge-tour':'badge-prac'}" style="margin-left:4px;">${m.role}</span>
+                ${data.isAdmin ? `<div class="meta">最終アクセス：${m.lastAccess || '記録なし'}${isInactiveOver1Year ? ' <span style="color:#c62828; font-weight:bold;">（1年以上なし）</span>' : ''}</div>` : ''}
+              </div>
+              <div class="contact-links">
+                ${m.phone ? `<a href="tel:${m.phone}">📞 電話</a>` : ''}
+                ${m.email ? `<a href="mailto:${m.email}">✉️ メール</a>` : ''}
+              </div>
             </div>
-            <div class="contact-links">
-              ${m.phone ? `<a href="tel:${m.phone}">📞 電話</a>` : ''}
-              ${m.email ? `<a href="mailto:${m.email}">✉️ メール</a>` : ''}
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       } catch (err) {
         area.innerHTML = `<p style="color:red;">取得エラー: ${err.message}</p>`;
       }
