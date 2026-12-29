@@ -485,9 +485,12 @@
         const dStr = String(day).padStart(2, '0');
         const dateKey = `${calYear}-${mStr}-${dStr}`;
         const items = allCalendarItems.filter(it => it.date === dateKey);
-        const tags = items.slice(0, 2).map(it =>
-          `<div class="cal-tag tag-prac">${it.title}</div>`
-        ).join('');
+        const tags = items.slice(0, 2).map(it => {
+          let tagClass = 'tag-prac';
+          if (it.category === '大会') tagClass = 'tag-tour';
+          else if (it.category === '申込締切') tagClass = 'tag-deadline';
+          return `<div class="cal-tag ${tagClass}">${it.title}</div>`;
+        }).join('');
 
         const cls = ['cal-cell'];
         if (dateKey === todayStr) cls.push('today');
