@@ -18,9 +18,10 @@
     input[type="text"], input[type="date"] { width: 100%; padding: 9px; margin-top: 4px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.95em; }
     button { border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
     .btn-primary { width: 100%; padding: 11px; margin-top: 14px; background: #06C755; color: #fff; font-size: 0.95em; }
-    .btn-group { display: flex; gap: 6px; margin-top: 10px; }
-    .btn-att { flex: 1; background: #eee; color: #333; padding: 9px 4px; font-size: 0.85em; }
+    .btn-group { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 10px; }
+    .btn-att { background: #eee; color: #333; padding: 9px 6px; font-size: 0.83em; line-height: 1.25; }
     .btn-att.active-join { background: #06C755; color: #fff; }
+    .btn-att.active-shortage { background: #00897b; color: #fff; }
     .btn-att.active-absent { background: #e53935; color: #fff; }
     .btn-att.active-tbd { background: #fb8c00; color: #fff; }
     .hidden { display: none !important; }
@@ -230,6 +231,19 @@
       }
     }
 
+    function renderAttendanceButtons(eventId, myStatus) {
+      const options = [
+        { status: '参加', activeClass: 'active-join' },
+        { status: '人数不足なら参加', activeClass: 'active-shortage' },
+        { status: '不参加', activeClass: 'active-absent' },
+        { status: '未定', activeClass: 'active-tbd' }
+      ];
+      return options.map(opt => {
+        const active = myStatus === opt.status ? opt.activeClass : '';
+        return `<button class="btn-att ${active}" onclick="sendAttendance('${eventId}', '${opt.status}')">${opt.status}</button>`;
+      }).join('');
+    }
+
     async function loadEventsData() {
       const container = document.getElementById('tabTournaments');
       container.innerHTML = '<div class="card"><p>読み込み中...</p></div>';
@@ -257,12 +271,10 @@
               ${ev.deadline ? `<p class="meta">⏰ 締切：${ev.deadline}</p>` : ''}
               ${ev.memo ? `<div class="memo-box">${ev.memo}</div>` : ''}
               ${ev.fileUrl ? `<a href="${ev.fileUrl}" target="_blank" class="doc-link">📄 大会要項を開く</a>` : ''}
-              <label>備考（ペア希望など）</label>
+              <label>備考（希望など）</label>
               <input type="text" id="comment-${ev.eventId}" value="${ev.myComment}" placeholder="任意入力">
               <div class="btn-group">
-                <button class="btn-att ${ev.myStatus === '参加' ? 'active-join' : ''}" onclick="sendAttendance('${ev.eventId}', '参加')">参加</button>
-                <button class="btn-att ${ev.myStatus === '不参加' ? 'active-absent' : ''}" onclick="sendAttendance('${ev.eventId}', '不参加')">不参加</button>
-                <button class="btn-att ${ev.myStatus === '未定' ? 'active-tbd' : ''}" onclick="sendAttendance('${ev.eventId}', '未定')">未定</button>
+                ${renderAttendanceButtons(ev.eventId, ev.myStatus)}
               </div>
               <button onclick="toggleAttList('${ev.eventId}')" style="width:100%; margin-top:8px; padding:8px; background:#f5f5f5; color:#333; border:1px solid #ddd; font-size:0.85em;">👥 出欠を確認する（${(ev.attendees || []).length}件）</button>
               ${currentUser.role === 'admin' ? `<button onclick="copyAnnouncement('${ev.eventId}')" style="width:100%; margin-top:6px; padding:8px; background:#e3f2fd; color:#1565c0; border:1px solid #90caf9; font-size:0.85em;">📋 オプチャ告知文をコピー</button>` : ''}
@@ -416,15 +428,26 @@
       if (!list || list.length === 0) {
         return '<p class="meta" style="margin:0;">まだ回答はありません。</p>';
       }
-      const order = { '参加': 1, '未定': 2, '不参加': 3 };
+      const order = {
+        '参加': 1,
+        '人数不足なら参加': 2,
+        '未定': 3,
+        '不参加': 4
+      };
       const sorted = [...list].sort((a, b) => (order[a.status] || 9) - (order[b.status] || 9));
-      const colorMap = { '参加': '#2e7d32', '不参加': '#c62828', '未定': '#ef6c00' };
+      const colorMap = {
+        '参加': '#2e7d32',
+        '人数不足なら参加': '#00695c',
+        '不参加': '#c62828',
+        '未定': '#ef6c00'
+      };
 
       const joinCount = list.filter(x => x.status === '参加').length;
+      const shortageCount = list.filter(x => x.status === '人数不足なら参加').length;
       const tbdCount = list.filter(x => x.status === '未定').length;
       const absCount = list.filter(x => x.status === '不参加').length;
 
-      let html = `<div style="margin-bottom:6px; font-weight:bold; color:#444;">参加 ${joinCount} / 未定 ${tbdCount} / 不参加 ${absCount}</div>`;
+      let html = `<div style="margin-bottom:6px; font-weight:bold; color:#444;">参加 ${joinCount} / 人数不足なら参加 ${shortageCount} / 未定 ${tbdCount} / 不参加 ${absCount}</div>`;
       html += sorted.map(a => `
         <div style="border-top:1px solid #eee; padding:5px 0;">
           <strong style="color:${colorMap[a.status] || '#333'};">[${a.status}]</strong> ${a.name}
