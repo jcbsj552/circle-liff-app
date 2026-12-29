@@ -40,7 +40,7 @@
     .tab-btn { flex: 1; height: 54px; padding: 6px 4px; background: none; color: #777; font-size: 0.8em; border-radius: 0; border-top: 3px solid transparent; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
     .tab-btn.active { color: #06C755; border-top-color: #06C755; }
 
-    /* 月間カレンダー（7列均等幅・縦は変動制・2段表示） */
+    /* 月間カレンダー（7列均等幅・縦は変動制・イベント名のみ） */
     .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .cal-nav button { background: #eee; color: #333; padding: 6px 12px; font-size: 0.85em; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; align-items: stretch; }
@@ -52,9 +52,7 @@
     .cal-cell.selected { border: 2px solid #06C755; background: #f1f8e9; }
     .cal-cell.today .cal-day { background: #06C755; color: #fff; border-radius: 50%; width: 20px; height: 20px; line-height: 20px; }
     .cal-day { font-size: 0.8em; margin-bottom: 2px; font-weight: bold; }
-    .cal-tag { font-size: 0.62em; line-height: 1.25; padding: 2px 3px; border-radius: 3px; width: 96%; overflow: hidden; margin-top: 2px; text-align: center; }
-    .cal-time { display: block; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cal-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-tag { font-size: 0.62em; line-height: 1.25; padding: 2px 3px; border-radius: 3px; width: 96%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 2px; text-align: center; }
     .tag-prac { background: #bbdefb; color: #0d47a1; }
     .tag-tour { background: #c8e6c9; color: #1b5e20; }
     .tag-deadline { background: #ffe0b2; color: #e65100; }
@@ -101,9 +99,7 @@
 
     <!-- タブ2：月間カレンダー（予定詳細を上部へ配置） -->
     <div id="tabCalendar" class="hidden">
-      <div class="card" id="calDetailBox">
-        <p class="meta">予定を読み込んでいます...</p>
-      </div>
+      <div class="card" id="calDetailBox"></div>
       <div class="card">
         <div class="cal-nav">
           <button onclick="changeMonth(-1)">＜ 前月</button>
@@ -234,7 +230,7 @@
         document.getElementById('title').innerText = '練習・大会カレンダー';
         document.getElementById('tabCalendar').classList.remove('hidden');
         document.getElementById('btnTabCalendar').classList.add('active');
-        if (!selectedDateStr) selectedDateStr = getTodayStr();
+        selectedDateStr = getTodayStr();
         renderCalendar();
         renderDetailBox(selectedDateStr);
       } else if (tabName === 'members') {
@@ -488,15 +484,15 @@
         const items = allCalendarItems.filter(it => it.date === dateKey);
 
         const tags = items.slice(0, 2).map(it => {
+          let tagClass = 'tag-prac';
+          let label = it.title;
           if (it.category === '大会') {
-            return `<div class="cal-tag tag-tour"><span class="cal-title">大会</span></div>`;
+            tagClass = 'tag-tour';
+            label = '大会';
+          } else if (it.category === '申込締切') {
+            tagClass = 'tag-deadline';
           }
-          if (it.category === '申込締切') {
-            const startTime = it.time && it.time !== '終日' ? it.time.split('〜')[0] : '締切';
-            return `<div class="cal-tag tag-deadline"><span class="cal-time">${startTime}</span><span class="cal-title">${it.title}</span></div>`;
-          }
-          const startTime = it.time && it.time !== '終日' ? it.time.split('〜')[0] : '終日';
-          return `<div class="cal-tag tag-prac"><span class="cal-time">${startTime}</span><span class="cal-title">${it.title}</span></div>`;
+          return `<div class="cal-tag ${tagClass}">${label}</div>`;
         }).join('');
 
         const cls = ['cal-cell'];
@@ -512,10 +508,10 @@
       const box = document.getElementById('calDetailBox');
       const items = allCalendarItems.filter(it => it.date === dateKey);
       if (items.length === 0) {
-        box.innerHTML = `<h3>${dateKey} の予定</h3><p class="meta">予定はありません。</p>`;
+        box.innerHTML = `<h3>${dateKey}</h3>`;
         return;
       }
-      box.innerHTML = `<h3>${dateKey} の予定</h3>` + items.map(it => {
+      box.innerHTML = `<h3>${dateKey}</h3>` + items.map(it => {
         const badgeClass =
           it.category === '大会' ? 'badge-tour' :
           it.category === '申込締切' ? 'badge-deadline' : 'badge-prac';
@@ -534,6 +530,8 @@
       selectedDateStr = dateKey;
       renderCalendar();
       renderDetailBox(dateKey);
+      const box = document.getElementById('calDetailBox');
+      if (box) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function isNewMember(registeredAt) {
