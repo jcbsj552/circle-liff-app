@@ -32,6 +32,7 @@
     .badge-tour { background: #e8f5e9; color: #2e7d32; }
     .badge-prac { background: #e3f2fd; color: #1565c0; }
     .badge-past { background: #eeeeee; color: #616161; }
+    .badge-deadline { background: #ffe0b2; color: #e65100; }
 
     /* 下部ナビゲーションタブ */
     .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #ddd; display: flex; z-index: 20; }
@@ -510,14 +511,19 @@
         box.innerHTML = `<h3>${dateKey}</h3><p class="meta">予定はありません。</p>`;
         return;
       }
-      box.innerHTML = `<h3>${dateKey} の予定</h3>` + items.map(it => `
-        <div style="border-top:1px solid #eee; padding:8px 0;">
-          <span class="badge badge-prac">${it.category}</span>
-          <div><strong>${it.title}</strong></div>
-          ${it.time ? `<p class="meta">🕒 ${it.time}</p>` : ''}
-          ${it.place ? `<p class="meta">📍 ${it.place}</p>` : ''}
-        </div>
-      `).join('');
+      box.innerHTML = `<h3>${dateKey} の予定</h3>` + items.map(it => {
+        const badgeClass =
+          it.category === '大会' ? 'badge-tour' :
+          it.category === '申込締切' ? 'badge-deadline' : 'badge-prac';
+        return `
+          <div style="border-top:1px solid #eee; padding:8px 0;">
+            <span class="badge ${badgeClass}">${it.category}</span>
+            <div><strong>${it.title}</strong></div>
+            ${it.time ? `<p class="meta">🕒 ${it.time}</p>` : ''}
+            ${it.place ? `<p class="meta">📍 ${it.place}</p>` : ''}
+          </div>
+        `;
+      }).join('');
     }
 
     async function loadMembers() {
