@@ -124,6 +124,7 @@
       </div>
       <div class="card">
         <h3>承認済みメンバー</h3>
+        <p id="memberCountArea" class="meta" style="margin-bottom:8px; font-weight:bold;"></p>
         <div id="memberListArea"><p class="meta">読み込み中...</p></div>
       </div>
     </div>
@@ -571,14 +572,17 @@
 
     async function loadMembers() {
       const area = document.getElementById('memberListArea');
+      const countArea = document.getElementById('memberCountArea');
       try {
         const res = await fetch(`${GAS_API_URL}?action=members&userId=${encodeURIComponent(currentUser.userId)}`);
         const data = await res.json();
         membersLoaded = true;
         if (!data.members || data.members.length === 0) {
+          countArea.innerText = '現在のメンバー数：0名';
           area.innerHTML = '<p class="meta">承認済みメンバーがいません。</p>';
           return;
         }
+        countArea.innerText = `現在のメンバー数：${data.members.length}名`;
         area.innerHTML = data.members.map(m => {
           const isInactiveOver1Year = (() => {
             if (!m.lastAccess) return false;
