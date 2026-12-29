@@ -251,7 +251,7 @@
         const res = await fetch(`${GAS_API_URL}?action=events&userId=${encodeURIComponent(currentUser.userId)}`);
         const data = await res.json();
         // 要項アップロード（Eventsシート由来＝category==='大会'）はカレンダーから除外
-        allCalendarItems = (data.calendarItems || []).filter(it => it.category !== '大会');
+        allCalendarItems = data.calendarItems || [];
 
         const tours = data.tournaments || [];
         const pastTours = data.pastTournaments || [];
@@ -483,7 +483,7 @@
         const mStr = String(calMonth + 1).padStart(2, '0');
         const dStr = String(day).padStart(2, '0');
         const dateKey = `${calYear}-${mStr}-${dStr}`;
-        const items = allCalendarItems.filter(it => it.date === dateKey && it.category !== '大会');
+        const items = allCalendarItems.filter(it => it.date === dateKey);
         const tags = items.slice(0, 2).map(it =>
           `<div class="cal-tag tag-prac">${it.title}</div>`
         ).join('');
@@ -501,7 +501,7 @@
       selectedDateStr = dateKey;
       renderCalendar();
       const box = document.getElementById('calDetailBox');
-      const items = allCalendarItems.filter(it => it.date === dateKey && it.category !== '大会');
+      const items = allCalendarItems.filter(it => it.date === dateKey);
       if (items.length === 0) {
         box.innerHTML = `<h3>${dateKey}</h3><p class="meta">予定はありません。</p>`;
         return;
